@@ -1,8 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_common_classes/flutter_common_classes.dart';
 import 'package:flutter_common_classes/localization/l10n.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:path_provider/path_provider.dart';
 
+import 'hydrated_loader_example_page.dart';
 import 'secure_storage_example_page.dart';
 
 /// Example of an app-specific flavor enum implementing [AppFlavor].
@@ -17,8 +21,16 @@ enum Flavor implements AppFlavor {
   final Map<String, dynamic> variables;
 }
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   EnvironmentConfig.init(flavor: Flavor.mock);
+  HydratedBloc.storage = await HydratedStorage.build(
+    storageDirectory: kIsWeb
+        ? HydratedStorageDirectory.web
+        : HydratedStorageDirectory(
+            (await getApplicationSupportDirectory()).path,
+          ),
+  );
   runApp(const MyApp());
 }
 
@@ -51,9 +63,26 @@ class TestPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text("Test page")),
-        body: FailureView(
-          AppFailure.unexpected("Unexpected error 1"),
-          onRetry: () => print("Retry"),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const HydratedLoaderExamplePage(),
+                  ),
+                ),
+                child: const Text('Hydrated loader example'),
+              ),
+            ),
+            Expanded(
+              child: FailureView(
+                AppFailure.unexpected("Unexpected error 1"),
+                onRetry: () => print("Retry"),
+              ),
+            ),
+          ],
         ),
         floatingActionButton: FloatingActionButton.extended(
           label: const Text("Secure storage example"),
