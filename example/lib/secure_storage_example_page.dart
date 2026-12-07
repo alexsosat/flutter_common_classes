@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_common_classes/flutter_common_classes.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Demonstrates [SecureStorageService] configured with each
 /// [SecurityAccessLevel] option side by side.
@@ -11,8 +11,8 @@ class SecureStorageExamplePage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text("Secure storage example")),
     body: ListView(
-      padding: EdgeInsets.all(16),
-      children: [
+      padding: const EdgeInsets.all(16),
+      children: const [
         _SecureStorageSection(level: SecurityAccessLevel.none),
         Divider(height: 32),
         _SecureStorageSection(level: SecurityAccessLevel.device),

@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:fpdart/fpdart.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:multiple_result/multiple_result.dart';
 
 import '../cubit_states/cache_loader_state.dart';
 import '../errors/failure.dart';
@@ -16,20 +16,17 @@ class HydratedLoaderCubit<T extends Object>
     extends HydratedCubit<CacheLoaderState<T>> {
   HydratedLoaderCubit({
     required this.cacheKey,
-    required Future<Either<Failure, T>> Function() fetch,
-    required Map<String, dynamic> Function(T data) encode,
-    required T Function(Map<String, dynamic> json) decode,
-    Storage? storage,
-  }) : _fetch = fetch,
-       _encode = encode,
-       _decode = decode,
-       super(CacheInitial<T>(), storage: storage);
+    required this._fetch,
+    required this._encode,
+    required this._decode,
+    super.storage,
+  }) : super(CacheInitial<T>());
 
   final String cacheKey;
-  final Future<Either<Failure, T>> Function() _fetch;
+  final Future<Result<T, Failure>> Function() _fetch;
   final Map<String, dynamic> Function(T data) _encode;
   final T Function(Map<String, dynamic> json) _decode;
-  Future<Either<Failure, T>>? _pending;
+  Future<Result<T, Failure>>? _pending;
 
   @override
   String get storagePrefix => cacheKey;
@@ -53,12 +50,12 @@ class HydratedLoaderCubit<T extends Object>
   /// Failures are returned and emitted without discarding available data.
   /// Completion after disposal returns its result without emitting or saving.
   /// Calling this after disposal throws a [StateError].
-  Future<Either<Failure, T>> refresh() {
+  Future<Result<T, Failure>> refresh() {
     if (isClosed) throw StateError('Cannot refresh a closed cache loader.');
     if (_pending case final pending?) return pending;
 
     // Register before emitting so even a reentrant call shares this request.
-    final completer = Completer<Either<Failure, T>>();
+    final completer = Completer<Result<T, Failure>>();
     _pending = completer.future;
     unawaited(
       _load().then(
@@ -75,7 +72,7 @@ class HydratedLoaderCubit<T extends Object>
     return completer.future;
   }
 
-  Future<Either<Failure, T>> _load() async {
+  Future<Result<T, Failure>> _load() async {
     final previous = state;
     final available = previous is CacheReady<T> ? previous : null;
     emit(
@@ -88,15 +85,17 @@ class HydratedLoaderCubit<T extends Object>
             ),
     );
 
-    Either<Failure, T> result;
+    Result<T, Failure> result;
     try {
       result = await _fetch();
     } catch (error) {
-      result = Left(AppFailure.unexpected(error.toString()));
+      result = Error(AppFailure.unexpected(error.toString()));
     }
 
     if (!isClosed) {
-      result.fold(
+      result.when(
+        (data) =>
+            emit(CacheReady<T>(data: data, source: CacheDataSource.network)),
         (failure) => emit(
           available == null
               ? CacheFailure<T>(failure)
@@ -106,8 +105,6 @@ class HydratedLoaderCubit<T extends Object>
                   refreshFailure: failure,
                 ),
         ),
-        (data) =>
-            emit(CacheReady<T>(data: data, source: CacheDataSource.network)),
       );
     }
     return result;

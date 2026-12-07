@@ -1,8 +1,8 @@
 ---
 name: fod-ui-views-and-widgets
 description: >-
-  Guide for building responsive Flutter screens and UI widgets using PageLoaderWidget, CubitWidgetStateBuilder, CubitSkeletonizerStateBuilder, FormBuilderSearchableBottomSheet, FailureView, and package extensions.
-  Use when implementing Flutter UI components, form inputs, loading screens, and error views with flutter_common_classes.
+  Guide for building responsive Flutter screens and UI widgets using PageLoaderWidget, CubitWidgetStateBuilder, CubitSkeletonizerStateBuilder, CacheLoaderWidget, FailureView, showFailureDialog, and package extensions.
+  Use when implementing Flutter UI components, cached pages, loading screens, and error views with flutter_common_classes.
 ---
 
 # UI Views & Widgets Guidelines (`flutter_common_classes`)
@@ -18,7 +18,7 @@ This skill explains how to build responsive, declarative user interfaces using `
 ### Example Implementation
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_common_classes/flutter_common_classes.dart';
 import 'package:get_it/get_it.dart';
 
@@ -75,7 +75,7 @@ class CategoryListPage extends PageLoaderWidget<CategoryListCubit, List<Category
 Use `CubitWidgetStateBuilder` inside custom widget subtrees to render different states of a `Cubit` emitting `StateMixin<B>`:
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_common_classes/flutter_common_classes.dart';
 
 class AccountSummaryWidget extends StatelessWidget {
@@ -94,9 +94,11 @@ class AccountSummaryWidget extends StatelessWidget {
 ```
 
 ### B. `CubitSkeletonizerStateBuilder<T, B>`
-Use `CubitSkeletonizerStateBuilder` when you want a skeleton/shimmer loader for a widget block:
+Import the skeletonizer builder directly to show a skeleton loader for a widget block.
 
 ```dart
+import 'package:flutter_common_classes/widgets/cubit_skeletonizer_state_builder.dart';
+
 CubitSkeletonizerStateBuilder<UserCubit, UserEntity>(
   onLoading: SkeletonizerLoader(
     mock: UserEntity.mock(),
@@ -108,38 +110,48 @@ CubitSkeletonizerStateBuilder<UserCubit, UserEntity>(
 
 ---
 
-## 3. Searchable Bottom Sheet Form Field
+## 3. Cached Pages with `CacheLoaderWidget`
 
-`FormBuilderSearchableBottomSheet<T>` integrates `flutter_form_builder` with async search bottom sheets driven by a use case returning `Either<Failure, List<T>>`.
+Use `PageLoaderWidget` for a `LoaderCubit` that emits `StateMixin`. Use `CacheLoaderWidget` with a `HydratedLoaderCubit` when the page should display saved data immediately and keep it visible during refresh.
+
+The page creates and closes one cubit per mount and starts the first refresh after mounting. Change the widget key when the cache identity or fetch dependencies change. Provide a scrollable view to enable pull-to-refresh, including for custom empty or error content if it should support the gesture. With cached data, refresh progress appears above the content and refresh errors appear in a snackbar when a `ScaffoldMessenger` is available.
 
 ```dart
-import 'package:flutter/material.dart';
 import 'package:flutter_common_classes/flutter_common_classes.dart';
+import 'package:material_ui/material_ui.dart';
 
-class CategorySelectField extends StatelessWidget {
-  final Future<Either<Failure, List<CategoryEntity>>> Function() getCategoriesUseCase;
+class NamesPage
+    extends CacheLoaderWidget<HydratedLoaderCubit<List<String>>, List<String>> {
+  const NamesPage({
+    super.key,
+    required this.accountId,
+    required this.fetchNames,
+  });
 
-  const CategorySelectField({super.key, required this.getCategoriesUseCase});
+  final String accountId;
+  final Future<Result<List<String>, Failure>> Function() fetchNames;
 
   @override
-  Widget build(BuildContext context) {
-    return FormBuilderSearchableBottomSheet<CategoryEntity>(
-      name: "categoryId",
-      label: "Seleccionar Categoría",
-      useCase: getCategoriesUseCase,
-      itemAsString: (category) => category.name,
-      compareFn: (item1, item2) => item1.id == item2.id,
-      showSearchBox: true,
-      clearButtonVisible: true,
-      onChanged: (selectedCategory) {
-        if (selectedCategory != null) {
-          print("Selected category: ${selectedCategory.name}");
-        }
-      },
-    );
-  }
+  HydratedLoaderCubit<List<String>> get mainCubit =>
+      HydratedLoaderCubit<List<String>>(
+        cacheKey: 'names:$accountId',
+        fetch: fetchNames,
+        encode: (names) => {'names': names},
+        decode: (json) => List<String>.from(json['names'] as List),
+      );
+
+  @override
+  bool isEmpty(List<String> data) => data.isEmpty;
+
+  @override
+  Widget view(BuildContext context, List<String> data) => ListView.builder(
+    itemCount: data.length,
+    itemBuilder: (context, index) => ListTile(title: Text(data[index])),
+  );
 }
 ```
+
+Initialize storage before mounting the page. Override `loadingStyle` with `NormalLoadingStyle`, `SkeletonizerLoadingStyle`, or `NoneLoadingStyle`. The default cache error view includes a retry button. From a custom cache error view, retry with `context.read<HydratedLoaderCubit<List<String>>>().refresh()` for this example.
 
 ---
 
@@ -152,10 +164,34 @@ Displays error titles, messages, and animated Lottie graphics based on HTTP exce
 FailureView(failure);
 ```
 
-### `FailureDialog`
-Quick alert dialog for failures:
+Use the loader's refresh action for retries. `PageLoaderWidget` uses pull-to-refresh to call `getInfo()`.
+
+### `showFailureDialog`
+
+For dialogs, add `confirm_alert` as a direct dependency when importing its localization delegate. Register it with the package's localization delegate on the `material_ui` app, then call `showFailureDialog` from a context below that app.
+
 ```dart
-showFailureDialog(context: context, failure: failure);
+import 'package:confirm_alert/localization/l10n.dart';
+import 'package:flutter_common_classes/flutter_common_classes.dart';
+import 'package:flutter_common_classes/localization/l10n.dart';
+import 'package:material_ui/material_ui.dart';
+
+Widget buildFailureApp(Failure failure) => MaterialApp(
+  localizationsDelegates: const [
+    FlutterCommonLocalizations.delegate,
+    ConfirmAlertLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ],
+  supportedLocales: const [Locale('en'), Locale('es')],
+  home: Scaffold(
+    body: Builder(
+      builder: (context) => FilledButton(
+        onPressed: () => showFailureDialog(context: context, failure: failure),
+        child: const Text('Show error'),
+      ),
+    ),
+  ),
+);
 ```
 
 ---
@@ -173,6 +209,6 @@ showFailureDialog(context: context, failure: failure);
   ```
 - **String Extensions**:
   ```dart
-  "hello world".capitalize() // "Hello world"
-  "test@example.com".isEmail // true
+  "hello world".toCapitalized() // "Hello world"
+  "hello world".toTitleCase() // "Hello World"
   ```

@@ -11,14 +11,14 @@ abstract class GetInfoByValueCubit<T, J> extends Cubit<StateMixin<T>> {
   J? value;
 
   /// Fetch the information from a use case
-  Future<Either<Failure, T>> getInfo() async {
+  Future<Result<T, Failure>> getInfo() async {
     try {
       safeEmit(StateMixin.loading());
 
       if (value == null) {
         safeEmit(StateMixin.initial());
 
-        return Left(
+        return Error(
           AppFailure(
             title: FlutterCommonLocalizations.current.valueNotSetFailureTitle,
             message:
@@ -29,9 +29,9 @@ abstract class GetInfoByValueCubit<T, J> extends Cubit<StateMixin<T>> {
 
       final response = await callUseCase();
 
-      response.fold(
-        (failure) => safeEmit(StateMixin.failure(failure)),
+      response.when(
         (data) => safeEmit(StateMixin.success(data)),
+        (failure) => safeEmit(StateMixin.failure(failure)),
       );
 
       return response;
@@ -39,12 +39,12 @@ abstract class GetInfoByValueCubit<T, J> extends Cubit<StateMixin<T>> {
       final failure = AppFailure.unexpected(e.toString());
       safeEmit(StateMixin.failure(failure));
 
-      return Left(failure);
+      return Error(failure);
     }
   }
 
   /// Use case to call
-  Future<Either<Failure, T>> callUseCase();
+  Future<Result<T, Failure>> callUseCase();
 
   /// Sets the value and refreshes the information
   void setValueAndRefresh(J value) {

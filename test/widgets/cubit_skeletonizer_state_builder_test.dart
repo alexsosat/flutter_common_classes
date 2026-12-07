@@ -1,7 +1,7 @@
-import "package:flutter/material.dart";
 import "package:flutter_common_classes/flutter_common_classes.dart";
 import "package:flutter_common_classes/widgets/cubit_skeletonizer_state_builder.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 import "package:skeletonizer/skeletonizer.dart";
 
 import "../helpers/fake_cubits.dart";

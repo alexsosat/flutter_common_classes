@@ -1,6 +1,6 @@
-import "package:flutter/material.dart";
 import "package:flutter_common_classes/flutter_common_classes.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:material_ui/material_ui.dart";
 
 import "../helpers/fake_cubits.dart";
 import "../helpers/fixtures.dart";

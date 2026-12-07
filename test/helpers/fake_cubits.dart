@@ -11,7 +11,7 @@ class TestLoaderCubit<T> extends LoaderCubit<T> {
   final UseCaseAsync<T, NoParams> useCase;
 
   @override
-  Future<Either<Failure, T>> callUseCase() =>
+  Future<Result<T, Failure>> callUseCase() =>
       useCase.call(params: const NoParams());
 }
 
@@ -22,7 +22,7 @@ class TestAutoLoaderCubit<T> extends AutoLoaderCubit<T> {
   final UseCaseAsync<T, NoParams> useCase;
 
   @override
-  Future<Either<Failure, T>> callUseCase() =>
+  Future<Result<T, Failure>> callUseCase() =>
       useCase.call(params: const NoParams());
 }
 
@@ -33,7 +33,7 @@ class TestGetInfoCubit<T> extends GetInfoCubit<T> {
   final UseCaseAsync<T, NoParams> useCase;
 
   @override
-  Future<Either<Failure, T>> callUseCase() =>
+  Future<Result<T, Failure>> callUseCase() =>
       useCase.call(params: const NoParams());
 }
 
@@ -44,7 +44,7 @@ class TestGetInfoByValueCubit<T, J> extends GetInfoByValueCubit<T, J> {
   final UseCaseAsync<T, NoParams> useCase;
 
   @override
-  Future<Either<Failure, T>> callUseCase() =>
+  Future<Result<T, Failure>> callUseCase() =>
       useCase.call(params: const NoParams());
 }
 
@@ -55,7 +55,7 @@ class TestValueLoaderCubit<T, J> extends ValueLoaderCubit<T, J> {
   final UseCaseAsync<T, NoParams> useCase;
 
   @override
-  Future<Either<Failure, T>> callUseCase() =>
+  Future<Result<T, Failure>> callUseCase() =>
       useCase.call(params: const NoParams());
 }
 

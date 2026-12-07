@@ -11,11 +11,11 @@ import '../helpers/memory_storage.dart';
 HydratedLoaderCubit<List<String>> _itemsCubit(
   Storage? storage, {
   String key = 'ItemsCubit',
-  Future<Either<Failure, List<String>>> Function()? fetch,
+  Future<Result<List<String>, Failure>> Function()? fetch,
 }) => HydratedLoaderCubit<List<String>>(
   cacheKey: key,
   storage: storage,
-  fetch: fetch ?? () async => const Right(['fresh']),
+  fetch: fetch ?? () async => const Success(['fresh']),
   encode: (items) => {'items': items},
   decode: (json) => List<String>.from(json['items'] as List),
 );
@@ -33,10 +33,7 @@ void main() {
     var calls = 0;
     final first = _itemsCubit(storage);
     expect(first.state, const CacheInitial<List<String>>());
-    expect(
-      await first.refresh(),
-      const Right<Failure, List<String>>(['fresh']),
-    );
+    expect((await first.refresh()).tryGetSuccess(), orderedEquals(['fresh']));
     await first.close();
     expect(storage.read('ItemsCubit'), _saved(['fresh']));
 
@@ -44,7 +41,7 @@ void main() {
       storage,
       fetch: () async {
         calls++;
-        return const Right(['updated']);
+        return const Success(['updated']);
       },
     );
     addTearDown(restored.close);
@@ -69,7 +66,7 @@ void main() {
     'refresh exposes progress, replaces cache, and preserves origin',
     () async {
       await storage.write('ItemsCubit', _saved(['cached']));
-      final pending = Completer<Either<Failure, List<String>>>();
+      final pending = Completer<Result<List<String>, Failure>>();
       final cubit = _itemsCubit(storage, fetch: () => pending.future);
       addTearDown(cubit.close);
       final states = <CacheLoaderState<List<String>>>[];
@@ -83,8 +80,8 @@ void main() {
       expect(refreshing.isRefreshing, isTrue);
       expect(storage.read('ItemsCubit'), _saved(['cached']));
 
-      pending.complete(const Right(['updated']));
-      expect(await request, const Right<Failure, List<String>>(['updated']));
+      pending.complete(const Success(['updated']));
+      expect((await request).tryGetSuccess(), orderedEquals(['updated']));
       await cubit.close();
       expect(states, hasLength(2));
       final updated = cubit.state as CacheReady<List<String>>;
@@ -99,7 +96,7 @@ void main() {
   for (final cached in [false, true]) {
     for (final throws in [false, true]) {
       test(
-        'handles ${throws ? 'exceptions' : 'Lefts'}, cache=$cached',
+        'handles ${throws ? 'exceptions' : 'Errors'}, cache=$cached',
         () async {
           if (cached) await storage.write('ItemsCubit', _saved(['cached']));
           final failure = sampleAppFailure();
@@ -107,7 +104,7 @@ void main() {
             storage,
             fetch: () async {
               if (throws) throw Exception('offline');
-              return Left(failure);
+              return Error(failure);
             },
           );
           addTearDown(cubit.close);
@@ -116,7 +113,7 @@ void main() {
           addTearDown(subscription.cancel);
           final response = await cubit.refresh();
           await cubit.close();
-          final error = response.getLeft().toNullable()!;
+          final error = response.tryGetError()!;
           if (throws) {
             expect(error, isA<AppFailure>());
             expect(error.message, 'Exception: offline');
@@ -144,7 +141,7 @@ void main() {
 
     test('coalesces overlapping calls with cache=$cached', () async {
       if (cached) await storage.write('ItemsCubit', _saved(['cached']));
-      final pending = Completer<Either<Failure, List<String>>>();
+      final pending = Completer<Result<List<String>, Failure>>();
       var calls = 0;
       final cubit = _itemsCubit(
         storage,
@@ -158,24 +155,24 @@ void main() {
       final second = cubit.refresh();
       expect(second, same(first));
       expect(calls, 1);
-      pending.complete(const Right(['updated']));
-      expect(await first, const Right<Failure, List<String>>(['updated']));
+      pending.complete(const Success(['updated']));
+      expect((await first).tryGetSuccess(), orderedEquals(['updated']));
       expect(await second, await first);
     });
 
     test('retry clears errors and succeeds with cache=$cached', () async {
       if (cached) await storage.write('ItemsCubit', _saved(['cached']));
-      final pending = Completer<Either<Failure, List<String>>>();
+      final pending = Completer<Result<List<String>, Failure>>();
       var calls = 0;
       final cubit = _itemsCubit(
         storage,
         fetch: () async {
-          if (++calls == 1) return Left(sampleAppFailure());
+          if (++calls == 1) return Error(sampleAppFailure());
           return pending.future;
         },
       );
       addTearDown(cubit.close);
-      expect((await cubit.refresh()).isLeft(), isTrue);
+      expect((await cubit.refresh()).isError(), isTrue);
       final retry = cubit.refresh();
       if (cached) {
         final refreshing = cubit.state as CacheReady<List<String>>;
@@ -184,8 +181,8 @@ void main() {
       } else {
         expect(cubit.state, isA<CacheLoading<List<String>>>());
       }
-      pending.complete(const Right(['recovered']));
-      expect((await retry).isRight(), isTrue);
+      pending.complete(const Success(['recovered']));
+      expect((await retry).isSuccess(), isTrue);
       expect((cubit.state as CacheReady<List<String>>).data, ['recovered']);
       expect(storage.read('ItemsCubit'), _saved(['recovered']));
     });
@@ -193,7 +190,7 @@ void main() {
     for (final fails in [false, true]) {
       test('completion after close: cache=$cached, fails=$fails', () async {
         if (cached) await storage.write('ItemsCubit', _saved(['cached']));
-        final pending = Completer<Either<Failure, List<String>>>();
+        final pending = Completer<Result<List<String>, Failure>>();
         final cubit = _itemsCubit(storage, fetch: () => pending.future);
         final request = cubit.refresh();
         await cubit.close();
@@ -202,9 +199,9 @@ void main() {
         if (fails) {
           pending.completeError(Exception('offline'));
         } else {
-          pending.complete(const Right(['updated']));
+          pending.complete(const Success(['updated']));
         }
-        expect((await request).isLeft(), fails);
+        expect((await request).isError(), fails);
         expect(cubit.state, same(stateAtClose));
         expect(storage.read('ItemsCubit'), savedAtClose);
         expect(cubit.refresh, throwsStateError);
@@ -220,22 +217,22 @@ void main() {
         storage,
         fetch: () {
           if (++calls == 1) throw StateError('request failed');
-          return Future.value(const Right(['recovered']));
+          return Future.value(const Success(['recovered']));
         },
       );
       addTearDown(cubit.close);
-      expect((await cubit.refresh()).isLeft(), isTrue);
-      expect((await cubit.refresh()).isRight(), isTrue);
+      expect((await cubit.refresh()).isError(), isTrue);
+      expect((await cubit.refresh()).isSuccess(), isTrue);
     },
   );
 
   test('empty data is cached and retained after a failed refresh', () async {
-    final cubit = _itemsCubit(storage, fetch: () async => const Right([]));
+    final cubit = _itemsCubit(storage, fetch: () async => const Success([]));
     await cubit.refresh();
     await cubit.close();
     final restored = _itemsCubit(
       storage,
-      fetch: () async => Left(sampleAppFailure()),
+      fetch: () async => Error(sampleAppFailure()),
     );
     addTearDown(restored.close);
     expect((restored.state as CacheReady<List<String>>).data, isEmpty);

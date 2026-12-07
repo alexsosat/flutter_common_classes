@@ -8,10 +8,10 @@ This directory contains specialized **AI Skills** designed for Gemini and Antigr
 
 | Skill Directory | Skill Name | Description |
 | :--- | :--- | :--- |
-| [`fod-architecture-setup/`](./fod-architecture-setup/SKILL.md) | `fod-architecture-setup` | App initialization, Dependency Injection (`DependencyInjection`), environment & flavor configuration (`EnvironmentConfig`, `Flavor`), and core services (`NetworkInfo`, `SecureStorageService`, `LoggerService`). |
-| [`fod-clean-domain-data/`](./fod-clean-domain-data/SKILL.md) | `fod-clean-domain-data` | Clean Architecture Domain & Data layers (`UseCaseAsync`, `UseCase`, `Params`, `NoParams`, `Failure`, `AppFailure`, `HttpCallFailure`, `Either<Failure, T>`). |
-| [`fod-state-management/`](./fod-state-management/SKILL.md) | `fod-state-management` | State management primitives (`StateMixin<T>`, `AutoLoaderCubit<T>`, `ValueLoaderCubit<T, J>`, `LoaderCubit<T>`, `safeEmit`). |
-| [`fod-ui-views-and-widgets/`](./fod-ui-views-and-widgets/SKILL.md) | `fod-ui-views-and-widgets` | Reactive full-page screens (`PageLoaderWidget`), state builders (`CubitWidgetStateBuilder`, `CubitSkeletonizerStateBuilder`), searchable form bottom sheets (`FormBuilderSearchableBottomSheet`), error views (`FailureView`), and theme/string extensions. |
+| [`fod-architecture-setup/`](./fod-architecture-setup/SKILL.md) | `fod-architecture-setup` | App startup, GetIt registrations, flavor selection, secure storage, and hydrated storage initialization. |
+| [`fod-clean-domain-data/`](./fod-clean-domain-data/SKILL.md) | `fod-clean-domain-data` | Clean Architecture Domain & Data layers (`UseCaseAsync`, `UseCase`, `Params`, `NoParams`, `Failure`, `AppFailure`, `HttpCallFailure`, `Result<T, Failure>`). |
+| [`fod-state-management/`](./fod-state-management/SKILL.md) | `fod-state-management` | State management primitives (`StateMixin<T>`, `AutoLoaderCubit<T>`, `ValueLoaderCubit<T, J>`, `LoaderCubit<T>`, `HydratedLoaderCubit<T>`, `CacheLoaderState<T>`, `safeEmit`). |
+| [`fod-ui-views-and-widgets/`](./fod-ui-views-and-widgets/SKILL.md) | `fod-ui-views-and-widgets` | Full-page loaders (`PageLoaderWidget`, `CacheLoaderWidget`), state builders, failure views, and localized dialogs. |
 
 ---
 
@@ -42,5 +42,5 @@ cp -r /path/to/fod_flutter_template/ai_skills/* ~/.gemini/config/skills/
 Once installed, Gemini / Antigravity will automatically detect these skills when working on your Flutter codebase. The AI reads `SKILL.md` frontmatter descriptions to decide when to activate each skill for tasks such as:
 - Initializing app structure and DI
 - Creating new feature domain use cases and repositories
-- Implementing Cubits for data fetching
-- Building full-page `PageLoaderWidget` screens and searchable form fields
+- Implementing Cubits for data fetching and offline caching
+- Building full-page loaders and localized failure dialogs

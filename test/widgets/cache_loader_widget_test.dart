@@ -1,14 +1,14 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_common_classes/flutter_common_classes.dart';
 import 'package:flutter_common_classes/localization/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fixtures.dart';
 import '../helpers/memory_storage.dart';
 
-typedef _Result = Either<Failure, List<String>>;
+typedef _Result = Result<List<String>, Failure>;
 
 class _TestPage
     extends CacheLoaderWidget<HydratedLoaderCubit<List<String>>, List<String>> {
@@ -88,7 +88,7 @@ void main() {
   setUp(() {
     storage = MemoryStorage();
     creates = 0;
-    fetch = () async => const Right(['fresh']);
+    fetch = () async => const Success(['fresh']);
   });
 
   Widget page({
@@ -150,7 +150,7 @@ void main() {
       await tester.pumpWidget(page());
       expect(creates, 1);
       expect(calls, 1);
-      pending.complete(const Right(['loaded']));
+      pending.complete(const Success(['loaded']));
       await tester.pumpAndSettle();
       expect(find.text('loaded'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -199,7 +199,7 @@ void main() {
       expect(find.text('cached'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      pending.complete(const Right(['updated']));
+      pending.complete(const Success(['updated']));
       await tester.pumpAndSettle();
       expect(find.text('updated'), findsOneWidget);
       expect(find.text('cached'), findsNothing);
@@ -216,7 +216,7 @@ void main() {
       },
     });
     final failure = sampleAppFailure(message: 'Offline refresh');
-    fetch = () async => Left(failure);
+    fetch = () async => Error(failure);
     await tester.pumpWidget(page());
     await tester.pumpAndSettle();
     expect(find.text('cached'), findsOneWidget);
@@ -238,12 +238,12 @@ void main() {
   });
 
   testWidgets('cold failure has retry without a snackbar', (tester) async {
-    fetch = () async => Left(sampleAppFailure(message: 'First load failed'));
+    fetch = () async => Error(sampleAppFailure(message: 'First load failed'));
     await tester.pumpWidget(page());
     await tester.pumpAndSettle();
     expect(find.text('First load failed'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
-    fetch = () async => const Right(['recovered']);
+    fetch = () async => const Success(['recovered']);
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
     expect(find.text('recovered'), findsOneWidget);
@@ -257,9 +257,9 @@ void main() {
         calls++;
         if (calls > 1) return pending.future;
         return switch (kind) {
-          'empty' => const Right([]),
-          'failure' => Left(sampleAppFailure()),
-          _ => const Right(['short']),
+          'empty' => const Success([]),
+          'failure' => Error(sampleAppFailure()),
+          _ => const Success(['short']),
         };
       };
       await tester.pumpWidget(page());
@@ -279,7 +279,7 @@ void main() {
           isFalse,
         );
       }
-      pending.complete(const Right(['refreshed']));
+      pending.complete(const Success(['refreshed']));
       await tester.pumpAndSettle();
       expect(find.text('refreshed'), findsOneWidget);
     });
@@ -301,10 +301,10 @@ void main() {
         ),
       );
       expect(find.text('Custom loading'), findsOneWidget);
-      pending.complete(Left(sampleAppFailure(message: 'Unavailable')));
+      pending.complete(Error(sampleAppFailure(message: 'Unavailable')));
       await tester.pumpAndSettle();
       expect(find.text('Retry: Unavailable'), findsOneWidget);
-      fetch = () async => const Right([]);
+      fetch = () async => const Success([]);
       await tester.tap(find.byType(TextButton));
       await tester.pumpAndSettle();
       expect(find.text('Custom empty'), findsOneWidget);
@@ -326,7 +326,7 @@ void main() {
       );
       await tester.pump();
       expect(find.text('Skeleton item'), findsOneWidget);
-      pending.complete(const Right(['loaded']));
+      pending.complete(const Success(['loaded']));
       await tester.pumpAndSettle();
       expect(find.text('Skeleton item'), findsNothing);
       expect(find.text('loaded'), findsOneWidget);
@@ -339,7 +339,7 @@ void main() {
     await storage.write('items', {
       'data': {'items': <String>[]},
     });
-    fetch = () async => Left(sampleAppFailure());
+    fetch = () async => Error(sampleAppFailure());
     await tester.pumpWidget(page());
     expect(
       find.text(FlutterCommonLocalizations.current.noData),
@@ -362,7 +362,7 @@ void main() {
             create: () => HydratedLoaderCubit<List<String>>(
               cacheKey: 'items',
               storage: storage,
-              fetch: () async => const Right([]),
+              fetch: () async => const Success([]),
               encode: (data) => {'items': data},
               decode: (json) => List<String>.from(json['items'] as List),
             ),
@@ -383,7 +383,7 @@ void main() {
       await tester.pumpWidget(page());
       await tester.pumpWidget(const SizedBox.shrink());
       expect(cubit.isClosed, isTrue);
-      pending.complete(const Right(['too late']));
+      pending.complete(const Success(['too late']));
       await tester.pump();
       expect(storage.read('items'), isNull);
       expect(tester.takeException(), isNull);

@@ -25,44 +25,39 @@ void main() {
     // calling `getInfo()` with `value == null` (whose only action is
     // `safeEmit(StateMixin.initial())`) is that first emit and DOES produce
     // one real stream event, not zero.
-    test(
-      "value not set: emits a single initial state (bloc's first-emit "
-      "allowance), returns the 'value not set' failure, and the use case "
-      "is never called",
-      () async {
-        final cubit = TestValueLoaderCubit<String, int>(useCase);
-        final states = <StateMixin<String>>[];
-        final subscription = cubit.stream.listen(states.add);
+    test("value not set: emits a single initial state (bloc's first-emit "
+        "allowance), returns the 'value not set' failure, and the use case "
+        "is never called", () async {
+      final cubit = TestValueLoaderCubit<String, int>(useCase);
+      final states = <StateMixin<String>>[];
+      final subscription = cubit.stream.listen(states.add);
 
-        final result = await cubit.getInfo();
+      final result = await cubit.getInfo();
 
-        expect(states, [StateMixin<String>.initial()]);
-        expect(cubit.state.status, WidgetStatus.initial);
-        expect(result.isLeft(), isTrue);
-        result.fold((failure) {
-          expect(
-            failure.title,
-            FlutterCommonLocalizations.current.valueNotSetFailureTitle,
-          );
-          expect(
-            failure.message,
-            FlutterCommonLocalizations.current.valueNotSetFailureMessage,
-          );
-        }, (_) => fail("expected a Left"));
-        verifyNever(() => useCase.call(params: any(named: "params")));
+      expect(states, [StateMixin<String>.initial()]);
+      expect(cubit.state.status, WidgetStatus.initial);
+      expect(result.isError(), isTrue);
+      final failure = result.tryGetError()!;
+      expect(
+        failure.title,
+        FlutterCommonLocalizations.current.valueNotSetFailureTitle,
+      );
+      expect(
+        failure.message,
+        FlutterCommonLocalizations.current.valueNotSetFailureMessage,
+      );
+      verifyNever(() => useCase.call(params: any(named: "params")));
 
-        await subscription.cancel();
-        await cubit.close();
-      },
-    );
+      await subscription.cancel();
+      await cubit.close();
+    });
 
     blocTest<TestValueLoaderCubit<String, int>, StateMixin<String>>(
       "value set: emits [loading, success] by delegating to "
       "LoaderCubit.getInfo()",
       setUp: () {
-        when(
-          () => useCase.call(params: any(named: "params")),
-        ).thenAnswer((_) async => const Right("data"));
+        when(() => useCase.call(params: any(named: "params")))
+            .thenAnswer((_) async => const Success("data"));
       },
       build: () => TestValueLoaderCubit<String, int>(useCase),
       act: (cubit) {
@@ -77,11 +72,10 @@ void main() {
 
     final failure = AppFailure(title: "Oops", message: "failed");
     blocTest<TestValueLoaderCubit<String, int>, StateMixin<String>>(
-      "value set: emits [loading, failure] when the use case returns a Left",
+      "value set: emits [loading, failure] when the use case returns a Error",
       setUp: () {
-        when(
-          () => useCase.call(params: any(named: "params")),
-        ).thenAnswer((_) async => Left(failure));
+        when(() => useCase.call(params: any(named: "params")))
+            .thenAnswer((_) async => Error(failure));
       },
       build: () => TestValueLoaderCubit<String, int>(useCase),
       act: (cubit) {
@@ -97,9 +91,8 @@ void main() {
     blocTest<TestValueLoaderCubit<String, int>, StateMixin<String>>(
       "value set: thrown exception is mapped to AppFailure.unexpected",
       setUp: () {
-        when(
-          () => useCase.call(params: any(named: "params")),
-        ).thenThrow(Exception("boom"));
+        when(() => useCase.call(params: any(named: "params")))
+            .thenThrow(Exception("boom"));
       },
       build: () => TestValueLoaderCubit<String, int>(useCase),
       act: (cubit) {
@@ -123,27 +116,29 @@ void main() {
       ],
     );
 
-    test("setValue() only stores the value, without triggering a fetch", () async {
-      final cubit = TestValueLoaderCubit<String, int>(useCase);
-      final states = <StateMixin<String>>[];
-      final subscription = cubit.stream.listen(states.add);
+    test(
+      "setValue() only stores the value, without triggering a fetch",
+      () async {
+        final cubit = TestValueLoaderCubit<String, int>(useCase);
+        final states = <StateMixin<String>>[];
+        final subscription = cubit.stream.listen(states.add);
 
-      cubit.setValue(5);
+        cubit.setValue(5);
 
-      expect(cubit.value, 5);
-      expect(states, isEmpty);
-      verifyNever(() => useCase.call(params: any(named: "params")));
+        expect(cubit.value, 5);
+        expect(states, isEmpty);
+        verifyNever(() => useCase.call(params: any(named: "params")));
 
-      await subscription.cancel();
-      await cubit.close();
-    });
+        await subscription.cancel();
+        await cubit.close();
+      },
+    );
 
     blocTest<TestValueLoaderCubit<String, int>, StateMixin<String>>(
       "setValueAndRefresh() sets the value and fetches",
       setUp: () {
-        when(
-          () => useCase.call(params: any(named: "params")),
-        ).thenAnswer((_) async => const Right("data"));
+        when(() => useCase.call(params: any(named: "params")))
+            .thenAnswer((_) async => const Success("data"));
       },
       build: () => TestValueLoaderCubit<String, int>(useCase),
       act: (cubit) => cubit.setValueAndRefresh(5),

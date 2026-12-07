@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_common_classes/flutter_common_classes.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Cache loading and refresh presentation are inherited from the loader.
 class HydratedLoaderExamplePage
@@ -17,25 +17,25 @@ class HydratedLoaderExamplePage
 
   @override
   Widget pageScaffold(BuildContext context, Widget child) => Scaffold(
-        appBar: AppBar(title: const Text('Hydrated loader example')),
-        body: SafeArea(
-          child: Column(
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'Posts load automatically. Reopen this page to see saved posts '
-                  'immediately while they refresh. Enable simulated offline mode '
-                  'and pull down on the list to see saved posts survive a failed '
-                  'refresh. Switch changes apply to the next request.',
-                ),
-              ),
-              const _OfflineSwitch(),
-              Expanded(child: child),
-            ],
+    appBar: AppBar(title: const Text('Hydrated loader example')),
+    body: SafeArea(
+      child: Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'Posts load automatically. Reopen this page to see saved posts '
+              'immediately while they refresh. Enable simulated offline mode '
+              'and pull down on the list to see saved posts survive a failed '
+              'refresh. Switch changes apply to the next request.',
+            ),
           ),
-        ),
-      );
+          const _OfflineSwitch(),
+          Expanded(child: child),
+        ],
+      ),
+    ),
+  );
 
   @override
   Widget view(BuildContext context, List<ExamplePost> data) =>
@@ -54,18 +54,20 @@ class HydratedPostsCubit extends HydratedLoaderCubit<List<ExamplePost>> {
   HydratedPostsCubit({Storage? storage}) : this._(_PostRequests(), storage);
 
   HydratedPostsCubit._(this._requests, Storage? storage)
-      : super(
-          cacheKey: 'HydratedPostsExample',
-          storage: storage,
-          fetch: _requests.fetch,
-          encode: (posts) =>
-              {'posts': posts.map((post) => post.toJson()).toList()},
-          decode: (json) => (json['posts'] as List)
-              .map((post) => ExamplePost.fromJson(
-                    Map<String, dynamic>.from(post as Map),
-                  ))
-              .toList(),
-        );
+    : super(
+        cacheKey: 'HydratedPostsExample',
+        storage: storage,
+        fetch: _requests.fetch,
+        encode: (posts) => {
+          'posts': posts.map((post) => post.toJson()).toList(),
+        },
+        decode: (json) => (json['posts'] as List)
+            .map(
+              (post) =>
+                  ExamplePost.fromJson(Map<String, dynamic>.from(post as Map)),
+            )
+            .toList(),
+      );
 
   final _PostRequests _requests;
 
@@ -97,17 +99,19 @@ class _OfflineSwitchState extends State<_OfflineSwitch> {
 class _PostRequests {
   bool simulateOffline = false;
 
-  Future<Either<Failure, List<ExamplePost>>> fetch() async {
+  Future<Result<List<ExamplePost>, Failure>> fetch() async {
     final offline = simulateOffline;
     await Future<void>.delayed(const Duration(milliseconds: 800));
     if (offline) {
-      return Left(AppFailure(
-        title: 'Offline',
-        message:
-            'Simulated request failed. Turn off offline mode to try again.',
-      ));
+      return Error(
+        AppFailure(
+          title: 'Offline',
+          message:
+              'Simulated request failed. Turn off offline mode to try again.',
+        ),
+      );
     }
-    return const Right([
+    return const Success([
       ExamplePost(
         title: 'Welcome to offline reading',
         body: 'These posts are saved on your device after a successful load.',
@@ -127,10 +131,8 @@ class _PostRequests {
 class ExamplePost {
   const ExamplePost({required this.title, required this.body});
 
-  factory ExamplePost.fromJson(Map<String, dynamic> json) => ExamplePost(
-        title: json['title'] as String,
-        body: json['body'] as String,
-      );
+  factory ExamplePost.fromJson(Map<String, dynamic> json) =>
+      ExamplePost(title: json['title'] as String, body: json['body'] as String);
 
   final String title;
   final String body;

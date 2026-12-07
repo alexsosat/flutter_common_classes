@@ -36,13 +36,15 @@ void main() {
       },
     );
 
-    test("value not set: getInfo() resolves to the 'value not set' failure", () async {
-      final cubit = TestGetInfoByValueCubit<String, int>(useCase);
+    test(
+      "value not set: getInfo() resolves to the 'value not set' failure",
+      () async {
+        final cubit = TestGetInfoByValueCubit<String, int>(useCase);
 
-      final result = await cubit.getInfo();
+        final result = await cubit.getInfo();
 
-      expect(result.isLeft(), isTrue);
-      result.fold((failure) {
+        expect(result.isError(), isTrue);
+        final failure = result.tryGetError()!;
         expect(
           failure.title,
           FlutterCommonLocalizations.current.valueNotSetFailureTitle,
@@ -51,16 +53,15 @@ void main() {
           failure.message,
           FlutterCommonLocalizations.current.valueNotSetFailureMessage,
         );
-      }, (_) => fail("expected a Left"));
-      await cubit.close();
-    });
+        await cubit.close();
+      },
+    );
 
     blocTest<TestGetInfoByValueCubit<String, int>, StateMixin<String>>(
       "value set directly: emits [loading, success] and calls the use case",
       setUp: () {
-        when(
-          () => useCase.call(params: any(named: "params")),
-        ).thenAnswer((_) async => const Right("data"));
+        when(() => useCase.call(params: any(named: "params")))
+            .thenAnswer((_) async => const Success("data"));
       },
       build: () => TestGetInfoByValueCubit<String, int>(useCase),
       act: (cubit) {
@@ -79,9 +80,8 @@ void main() {
     blocTest<TestGetInfoByValueCubit<String, int>, StateMixin<String>>(
       "setValueAndRefresh() sets the value and fetches",
       setUp: () {
-        when(
-          () => useCase.call(params: any(named: "params")),
-        ).thenAnswer((_) async => const Right("data"));
+        when(() => useCase.call(params: any(named: "params")))
+            .thenAnswer((_) async => const Success("data"));
       },
       build: () => TestGetInfoByValueCubit<String, int>(useCase),
       act: (cubit) => cubit.setValueAndRefresh(5),
@@ -102,9 +102,8 @@ void main() {
       "scenario: unset getInfo() then a value-set getInfo() drives the "
       "full loading -> initial -> loading -> success sequence",
       setUp: () {
-        when(
-          () => useCase.call(params: any(named: "params")),
-        ).thenAnswer((_) async => const Right("data"));
+        when(() => useCase.call(params: any(named: "params")))
+            .thenAnswer((_) async => const Success("data"));
       },
       build: () => TestGetInfoByValueCubit<String, int>(useCase),
       act: (cubit) async {

@@ -1,7 +1,7 @@
 ---
 name: fod-clean-domain-data
 description: >-
-  Guide for implementing Clean Architecture Domain and Data layers using UseCaseAsync, UseCase, Params, NoParams, Failure, AppFailure, HttpCallFailure, and fpdart Either error handling.
+  Guide for implementing Clean Architecture Domain and Data layers using UseCaseAsync, UseCase, Params, NoParams, Failure, AppFailure, HttpCallFailure, and the Result<T, Failure> API.
   Use when writing business use cases, repository interfaces, data sources, and domain failure mappings with flutter_common_classes.
 ---
 
@@ -37,11 +37,10 @@ const params = NoParams();
 ```
 
 ### Step 2: Implement Use Cases
-Implement `UseCaseAsync` with `fpdart` `Either<Failure, T>` return type:
+Use the re-exported `Result<T, Failure>` for asynchronous and synchronous use cases. Put the success type first and return `Success(data)` or `Error(failure)`.
 
 ```dart
 import 'package:flutter_common_classes/flutter_common_classes.dart';
-import 'package:fpdart/fpdart.dart';
 import '../entities/user_entity.dart';
 import '../repositories/user_repository.dart';
 
@@ -54,7 +53,7 @@ class GetUserByIdUseCase implements UseCaseAsync<UserEntity, GetUserByIdParams> 
   Failure? failure;
 
   @override
-  Future<Either<Failure, UserEntity>> call({required GetUserByIdParams params}) async {
+  Future<Result<UserEntity, Failure>> call({required GetUserByIdParams params}) async {
     return await repository.getUserById(params);
   }
 }
@@ -64,7 +63,7 @@ class GetUserByIdUseCase implements UseCaseAsync<UserEntity, GetUserByIdParams> 
 
 ## 2. Error Handling & Failure Hierarchy
 
-`flutter_common_classes` provides a structured failure architecture using functional error handling (`Either<Failure, T>`).
+`flutter_common_classes` provides a structured failure architecture using functional error handling (`Result<T, Failure>`).
 
 ### Standard Failure Classes
 
@@ -73,7 +72,7 @@ class GetUserByIdUseCase implements UseCaseAsync<UserEntity, GetUserByIdParams> 
    - `AppFailure.unexpected("Error message")`: For unhandled logic/catch errors.
    - `AppFailure.invalidForm("Form validation failed")`: Form validation failures.
    - `AppFailure.cacheException(exception)`: Cache storage failures.
-   - `AppFailure.environment(exception)`: Missing environment variable errors.
+   - `AppFailure.environment(exception: exception)`: Missing environment variable errors.
 3. **`HttpCallFailure`**: Network and HTTP exceptions:
    - `HttpCallFailure.fromException(httpException)`: Automatically maps `HttpCallException` status types (`connectionError`, `serverError`, `unauthorized`, `clientError`, `badRequest`, etc.).
 
@@ -96,7 +95,7 @@ class UserNotFoundFailure extends Failure {
 ### Step 1: Repository Interface (Domain Layer)
 ```dart
 abstract class UserRepository {
-  Future<Either<Failure, UserEntity>> getUserById(GetUserByIdParams params);
+  Future<Result<UserEntity, Failure>> getUserById(GetUserByIdParams params);
 }
 ```
 
@@ -105,7 +104,6 @@ Catch low-level data source exceptions and map them to domain `Failure` instance
 
 ```dart
 import 'package:flutter_common_classes/flutter_common_classes.dart';
-import 'package:fpdart/fpdart.dart';
 
 class UserRepositoryImpl implements UserRepository {
   final UserRemoteDataSource remoteDataSource;
@@ -117,9 +115,9 @@ class UserRepositoryImpl implements UserRepository {
   });
 
   @override
-  Future<Either<Failure, UserEntity>> getUserById(GetUserByIdParams params) async {
+  Future<Result<UserEntity, Failure>> getUserById(GetUserByIdParams params) async {
     if (!await networkInfo.isConnected) {
-      return Left(HttpCallFailure(
+      return Error(HttpCallFailure(
         title: "Sin conexión",
         message: "Por favor verifica tu conexión a internet.",
         type: HttpExceptions.connectionError,
@@ -128,11 +126,11 @@ class UserRepositoryImpl implements UserRepository {
 
     try {
       final userModel = await remoteDataSource.fetchUser(params);
-      return Right(userModel.toEntity());
+      return Success(userModel.toEntity());
     } on HttpCallException catch (e) {
-      return Left(HttpCallFailure.fromException(e));
+      return Error(HttpCallFailure.fromException(e));
     } catch (e) {
-      return Left(AppFailure.unexpected(e.toString()));
+      return Error(AppFailure.unexpected(e.toString()));
     }
   }
 }
@@ -147,11 +145,13 @@ class UserRepositoryImpl implements UserRepository {
 ```dart
 import 'package:flutter_common_classes/flutter_common_classes.dart';
 
-class UserMockDataSource extends MockDataSource<UserModel> {
-  @override
-  UserModel get mockItem => UserModel(id: "1", name: "John Doe", email: "john@example.com");
+class UserMockDataSource extends MockDataSource {
+  const UserMockDataSource()
+      : super(errorPercentage: 10, maxWaitTime: 300);
 
-  @override
-  List<UserModel> get mockList => [mockItem];
+  Future<UserModel> fetchUser(GetUserByIdParams params) async {
+    await awaitableMethod();
+    return UserModel(id: params.userId, name: 'John Doe', email: 'john@example.com');
+  }
 }
 ```

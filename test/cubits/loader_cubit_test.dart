@@ -19,11 +19,10 @@ void main() {
 
   group("LoaderCubit.getInfo()", () {
     blocTest<TestLoaderCubit<String>, StateMixin<String>>(
-      "emits [loading, success] and resolves the use case's Right",
+      "emits [loading, success] and resolves the use case's Success",
       setUp: () {
-        when(
-          () => useCase.call(params: any(named: "params")),
-        ).thenAnswer((_) async => const Right("data"));
+        when(() => useCase.call(params: any(named: "params")))
+            .thenAnswer((_) async => const Success("data"));
       },
       build: () => TestLoaderCubit<String>(useCase),
       act: (cubit) => cubit.getInfo(),
@@ -38,11 +37,10 @@ void main() {
 
     final failure = sampleAppFailure();
     blocTest<TestLoaderCubit<String>, StateMixin<String>>(
-      "emits [loading, failure] when the use case returns a Left",
+      "emits [loading, failure] when the use case returns a Error",
       setUp: () {
-        when(
-          () => useCase.call(params: any(named: "params")),
-        ).thenAnswer((_) async => Left(failure));
+        when(() => useCase.call(params: any(named: "params")))
+            .thenAnswer((_) async => Error(failure));
       },
       build: () => TestLoaderCubit<String>(useCase),
       act: (cubit) => cubit.getInfo(),
@@ -56,9 +54,8 @@ void main() {
       "emits [loading, failure] mapped to AppFailure.unexpected when the "
       "use case throws",
       setUp: () {
-        when(
-          () => useCase.call(params: any(named: "params")),
-        ).thenThrow(Exception("boom"));
+        when(() => useCase.call(params: any(named: "params")))
+            .thenThrow(Exception("boom"));
       },
       build: () => TestLoaderCubit<String>(useCase),
       act: (cubit) => cubit.getInfo(),
@@ -79,27 +76,25 @@ void main() {
       ],
     );
 
-    test("returns Right(data) directly on success", () async {
-      when(
-        () => useCase.call(params: any(named: "params")),
-      ).thenAnswer((_) async => const Right("data"));
+    test("returns Success(data) directly on success", () async {
+      when(() => useCase.call(params: any(named: "params")))
+          .thenAnswer((_) async => const Success("data"));
       final cubit = TestLoaderCubit<String>(useCase);
 
       final result = await cubit.getInfo();
 
-      expect(result, const Right<Failure, String>("data"));
+      expect(result, const Success<String, Failure>("data"));
       await cubit.close();
     });
 
-    test("returns Left(failure) directly when the use case throws", () async {
-      when(
-        () => useCase.call(params: any(named: "params")),
-      ).thenThrow(Exception("boom"));
+    test("returns Error(failure) directly when the use case throws", () async {
+      when(() => useCase.call(params: any(named: "params")))
+          .thenThrow(Exception("boom"));
       final cubit = TestLoaderCubit<String>(useCase);
 
       final result = await cubit.getInfo();
 
-      expect(result.isLeft(), isTrue);
+      expect(result.isError(), isTrue);
       await cubit.close();
     });
   });

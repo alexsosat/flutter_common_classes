@@ -1,6 +1,6 @@
 // ignore_for_file: prefer-match-file-name
 
-import "package:fpdart/fpdart.dart";
+import "package:multiple_result/multiple_result.dart";
 
 import "../../errors/failure.dart";
 
@@ -17,12 +17,12 @@ abstract class UseCaseAsync<SuccessType, Params>
   UseCaseAsync();
 
   /// Caller for future methods
-  Future<Either<Failure, SuccessType>> call({required Params params});
+  Future<Result<SuccessType, Failure>> call({required Params params});
 }
 
 /// Usecase abstract class for sync operations
 abstract class UseCase<SuccessType, Params>
     extends BaseUseCase<SuccessType, Params> {
   /// Caller for future methods
-  Either<Failure, SuccessType> call({required Params params});
+  Result<SuccessType, Failure> call({required Params params});
 }

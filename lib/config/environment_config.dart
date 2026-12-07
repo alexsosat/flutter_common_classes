@@ -1,4 +1,4 @@
-import "package:flutter/material.dart";
+import "package:material_ui/material_ui.dart";
 import "package:flutter_flavor/flutter_flavor.dart";
 
 /// Contract that an app-specific flavor enum must implement so

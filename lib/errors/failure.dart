@@ -12,6 +12,9 @@ abstract class Failure {
 
   /// The title of the error
   final String title;
+
+  @override
+  String toString() => message;
 }
 
 /// The levels of the failures

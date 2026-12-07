@@ -1,9 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_common_classes/flutter_common_classes.dart';
 import 'package:flutter_common_classes/localization/l10n.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'hydrated_loader_example_page.dart';
@@ -41,17 +40,12 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Material App',
-      home: TestPage(),
-      localizationsDelegates: [
+      home: const TestPage(),
+      localizationsDelegates: const [
         FlutterCommonLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
-      supportedLocales: const [
-        Locale('es'),
-        Locale('en'),
-      ],
+      supportedLocales: const [Locale('es'), Locale('en')],
       locale: const Locale('es'),
     );
   }
@@ -62,37 +56,36 @@ class TestPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text("Test page")),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: FilledButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const HydratedLoaderExamplePage(),
-                  ),
-                ),
-                child: const Text('Hydrated loader example'),
+    appBar: AppBar(title: const Text("Test page")),
+    body: Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: FilledButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const HydratedLoaderExamplePage(),
               ),
             ),
-            Expanded(
-              child: FailureView(
-                AppFailure.unexpected("Unexpected error 1"),
-                onRetry: () => print("Retry"),
-              ),
-            ),
-          ],
-        ),
-        floatingActionButton: FloatingActionButton.extended(
-          label: const Text("Secure storage example"),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => const SecureStorageExamplePage(),
-            ),
+            child: const Text('Hydrated loader example'),
           ),
         ),
-      );
+        Expanded(
+          child: FailureView(
+            AppFailure.unexpected("Unexpected error 1"),
+            // ignore: deprecated_member_use
+            onRetry: () => debugPrint("Retry"),
+          ),
+        ),
+      ],
+    ),
+    floatingActionButton: FloatingActionButton.extended(
+      label: const Text("Secure storage example"),
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const SecureStorageExamplePage()),
+      ),
+    ),
+  );
 }
 
 class ListPage extends PageLoaderWidget<PostsCubit, List<Post>> {
@@ -103,13 +96,14 @@ class ListPage extends PageLoaderWidget<PostsCubit, List<Post>> {
 
   @override
   LoadingStyle get loadingStyle => SkeletonizerLoadingStyle(
-        mockData: List.generate(
-          10,
-          (index) => Post(
-              title: "Title $index",
-              body: " dad wad aw da da da ada da d ad a da daw daw"),
-        ),
-      );
+    mockData: List.generate(
+      10,
+      (index) => Post(
+        title: "Title $index",
+        body: " dad wad aw da da da ada da d ad a da daw daw",
+      ),
+    ),
+  );
 
   @override
   Widget view(BuildContext context, List<Post> data) {
@@ -117,10 +111,7 @@ class ListPage extends PageLoaderWidget<PostsCubit, List<Post>> {
       itemCount: data.length,
       itemBuilder: (context, index) {
         final post = data[index];
-        return ListTile(
-          title: Text(post.title),
-          subtitle: Text(post.body),
-        );
+        return ListTile(title: Text(post.title), subtitle: Text(post.body));
       },
     );
   }
@@ -130,17 +121,10 @@ class PostsCubit extends AutoLoaderCubit<List<Post>> {
   PostsCubit();
 
   @override
-  Future<Either<Failure, List<Post>>> callUseCase() async {
+  Future<Result<List<Post>, Failure>> callUseCase() async {
     await Future.delayed(const Duration(seconds: 2));
 
     throw AppFailure.unexpected("Unexpected error 1");
-
-    return Right(
-        /*[
-      Post(title: "Title 1", body: "Body 1"),
-      Post(title: "Title 2", body: "Body 2"),
-    ]*/
-        []);
   }
 }
 

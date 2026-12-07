@@ -17,16 +17,18 @@ void main() {
   });
 
   group("AutoLoaderCubit", () {
-    test("starts synchronously in WidgetStatus.loading right after construction", () {
-      when(
-        () => useCase.call(params: any(named: "params")),
-      ).thenAnswer((_) async => const Right("data"));
+    test(
+      "starts synchronously in WidgetStatus.loading right after construction",
+      () {
+        when(() => useCase.call(params: any(named: "params")))
+            .thenAnswer((_) async => const Success("data"));
 
-      final cubit = TestAutoLoaderCubit<String>(useCase);
+        final cubit = TestAutoLoaderCubit<String>(useCase);
 
-      expect(cubit.state.status, WidgetStatus.loading);
-      cubit.close();
-    });
+        expect(cubit.state.status, WidgetStatus.loading);
+        cubit.close();
+      },
+    );
 
     // `getInfo()` fires synchronously from the constructor's body, which
     // runs (including its `safeEmit(StateMixin.loading())` call) before
@@ -40,9 +42,8 @@ void main() {
       "emits only [success] on the terminal state; the constructor's own "
       "loading emit happens before the test can subscribe",
       setUp: () {
-        when(
-          () => useCase.call(params: any(named: "params")),
-        ).thenAnswer((_) async => const Right("data"));
+        when(() => useCase.call(params: any(named: "params")))
+            .thenAnswer((_) async => const Success("data"));
       },
       build: () => TestAutoLoaderCubit<String>(useCase),
       expect: () => [StateMixin<String>.success("data")],
@@ -53,11 +54,10 @@ void main() {
 
     final failure = AppFailure(title: "Oops", message: "failed");
     blocTest<TestAutoLoaderCubit<String>, StateMixin<String>>(
-      "emits only [failure] when the use case returns a Left",
+      "emits only [failure] when the use case returns a Error",
       setUp: () {
-        when(
-          () => useCase.call(params: any(named: "params")),
-        ).thenAnswer((_) async => Left(failure));
+        when(() => useCase.call(params: any(named: "params")))
+            .thenAnswer((_) async => Error(failure));
       },
       build: () => TestAutoLoaderCubit<String>(useCase),
       expect: () => [StateMixin<String>.failure(failure)],
@@ -72,9 +72,8 @@ void main() {
         // before `blocTest` finishes subscribing to the stream, so the
         // emission would be missed. Answering asynchronously mirrors how a
         // real use case would actually reject its Future.
-        when(
-          () => useCase.call(params: any(named: "params")),
-        ).thenAnswer((_) async => throw Exception("boom"));
+        when(() => useCase.call(params: any(named: "params")))
+            .thenAnswer((_) async => throw Exception("boom"));
       },
       build: () => TestAutoLoaderCubit<String>(useCase),
       expect: () => [

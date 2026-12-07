@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:example/hydrated_loader_example_page.dart';
 import 'package:example/main.dart';
 import 'package:example/secure_storage_example_page.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_common_classes/localization/l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _MemoryStorage implements Storage {
   final _values = <String, dynamic>{};

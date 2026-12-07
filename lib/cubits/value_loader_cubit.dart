@@ -3,7 +3,7 @@ import 'package:flutter_common_classes/cubits/loader_cubit.dart';
 import 'package:flutter_common_classes/errors/failure.dart';
 import 'package:flutter_common_classes/extensions/cubit_extension.dart';
 import 'package:flutter_common_classes/localization/l10n.dart';
-import 'package:fpdart/fpdart.dart';
+import 'package:multiple_result/multiple_result.dart';
 
 abstract class ValueLoaderCubit<T, J> extends LoaderCubit<T> {
   ValueLoaderCubit() : super(StateMixin.initial());
@@ -12,12 +12,12 @@ abstract class ValueLoaderCubit<T, J> extends LoaderCubit<T> {
 
   /// Fetch the information from a use case
   @override
-  Future<Either<Failure, T>> getInfo() async {
+  Future<Result<T, Failure>> getInfo() async {
     try {
       if (value == null) {
         safeEmit(StateMixin.initial());
 
-        return Left(
+        return Error(
           AppFailure(
             title: FlutterCommonLocalizations.current.valueNotSetFailureTitle,
             message:
@@ -31,7 +31,7 @@ abstract class ValueLoaderCubit<T, J> extends LoaderCubit<T> {
       final failure = AppFailure.unexpected(e.toString());
       safeEmit(StateMixin.failure(failure));
 
-      return Left(failure);
+      return Error(failure);
     }
   }
 

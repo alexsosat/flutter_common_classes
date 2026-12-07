@@ -6,14 +6,14 @@ abstract class LoaderCubit<T> extends Cubit<StateMixin<T>> {
   LoaderCubit(super.initialState);
 
   /// Fetch the information from a use case
-  Future<Either<Failure, T>> getInfo() async {
+  Future<Result<T, Failure>> getInfo() async {
     try {
       safeEmit(StateMixin.loading());
       final response = await callUseCase();
 
-      response.fold(
-        (failure) => safeEmit(StateMixin.failure(failure)),
+      response.when(
         (data) => safeEmit(StateMixin.success(data)),
+        (failure) => safeEmit(StateMixin.failure(failure)),
       );
 
       return response;
@@ -21,10 +21,10 @@ abstract class LoaderCubit<T> extends Cubit<StateMixin<T>> {
       final failure = AppFailure.unexpected(e.toString());
       safeEmit(StateMixin.failure(failure));
 
-      return Left(failure);
+      return Error(failure);
     }
   }
 
   /// Use case to call
-  Future<Either<Failure, T>> callUseCase();
+  Future<Result<T, Failure>> callUseCase();
 }
