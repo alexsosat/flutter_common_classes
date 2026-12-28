@@ -10,8 +10,11 @@ abstract class GetInfoByValueCubit<T, J> extends Cubit<StateMixin<T>> {
   /// The value to use as an identifier for the retrieval of the information
   J? value;
 
+  int _latestRequest = 0;
+
   /// Fetch the information from a use case
   Future<Result<T, Failure>> getInfo() async {
+    final request = ++_latestRequest;
     try {
       safeEmit(StateMixin.loading());
 
@@ -29,6 +32,7 @@ abstract class GetInfoByValueCubit<T, J> extends Cubit<StateMixin<T>> {
 
       final response = await callUseCase();
 
+      if (request != _latestRequest) return response;
       response.when(
         (data) => safeEmit(StateMixin.success(data)),
         (failure) => safeEmit(StateMixin.failure(failure)),
@@ -37,7 +41,7 @@ abstract class GetInfoByValueCubit<T, J> extends Cubit<StateMixin<T>> {
       return response;
     } catch (e) {
       final failure = AppFailure.unexpected(e.toString());
-      safeEmit(StateMixin.failure(failure));
+      if (request == _latestRequest) safeEmit(StateMixin.failure(failure));
 
       return Error(failure);
     }

@@ -51,8 +51,7 @@ abstract class LoaderWidget<T extends LoaderCubit<B>, B>
 
   @override
   Widget build(BuildContext context) {
-    final content = _ContentLoader(
-      cubit: mainCubit,
+    final content = _ContentLoader<T, B>(
       loadingStyle: loadingStyle,
       view: view,
       errorWidget: errorWidget,
@@ -72,15 +71,12 @@ abstract class LoaderWidget<T extends LoaderCubit<B>, B>
 
 class _ContentLoader<T extends LoaderCubit<B>, B> extends StatelessWidget {
   const _ContentLoader({
-    required this.cubit,
     required this.loadingStyle,
     required this.view,
     required this.errorWidget,
     required this.initialWidget,
     required this.emptyWidget,
   });
-
-  final T cubit;
 
   final LoadingStyle loadingStyle;
 

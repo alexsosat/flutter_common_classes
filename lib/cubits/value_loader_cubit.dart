@@ -15,6 +15,7 @@ abstract class ValueLoaderCubit<T, J> extends LoaderCubit<T> {
   Future<Result<T, Failure>> getInfo() async {
     try {
       if (value == null) {
+        invalidatePendingRequests();
         safeEmit(StateMixin.initial());
 
         return Error(

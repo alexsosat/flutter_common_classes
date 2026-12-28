@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:bloc_test/bloc_test.dart";
 import "package:flutter_common_classes/flutter_common_classes.dart";
 import "package:flutter_common_classes/localization/l10n.dart";
@@ -15,6 +17,34 @@ void main() {
   setUp(() {
     useCase = MockUseCaseAsync<String, NoParams>();
   });
+
+  for (final outcome in ["success", "failure", "exception"]) {
+    test("a late $outcome cannot replace a newer success", () async {
+      final cubit = TestValueLoaderCubit<String, int>(useCase);
+      addTearDown(cubit.close);
+      final pending = Completer<Result<String, Failure>>();
+      cubit.setValue(1);
+      when(() => useCase.call(params: any(named: "params")))
+          .thenAnswer((_) => pending.future);
+      final first = cubit.getInfo();
+
+      cubit.setValue(2);
+      when(() => useCase.call(params: any(named: "params")))
+          .thenAnswer((_) async => const Success("new"));
+      await cubit.getInfo();
+
+      switch (outcome) {
+        case "success":
+          pending.complete(const Success("old"));
+        case "failure":
+          pending.complete(Error(AppFailure.unexpected("old")));
+        case "exception":
+          pending.completeError(Exception("old"));
+      }
+      expect((await first).isError(), outcome != "success");
+      expect(cubit.state.data, "new");
+    });
+  }
 
   group("ValueLoaderCubit.getInfo()", () {
     // ValueLoaderCubit starts in StateMixin.initial(), set directly by the

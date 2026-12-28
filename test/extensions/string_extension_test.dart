@@ -11,6 +11,11 @@ void main() {
       expect("hello".toCapitalized(), "Hello");
     });
 
+    test("preserves the entire first grapheme", () {
+      expect("😀abc".toCapitalized(), "😀abc");
+      expect("ábc".toCapitalized(), "Ábc");
+    });
+
     test("single character string", () {
       expect("h".toCapitalized(), "H");
     });

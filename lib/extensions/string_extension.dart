@@ -6,7 +6,7 @@ import "num_extension.dart";
 extension StringExtension on String {
   /// Capitalizes the first letter of the string
   String toCapitalized() =>
-      length > 0 ? "${this[0].toUpperCase()}${characters.getRange(1)}" : "";
+      isEmpty ? "" : "${characters.first.toUpperCase()}${characters.skip(1)}";
 
   /// Capitalizes the first letter of each word in the string
   ///
