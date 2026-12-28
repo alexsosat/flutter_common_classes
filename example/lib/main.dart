@@ -88,11 +88,14 @@ class TestPage extends StatelessWidget {
   );
 }
 
-class ListPage extends PageLoaderWidget<PostsCubit, List<Post>> {
+class ListPage extends LoaderWidget<PostsCubit, List<Post>> {
   const ListPage({super.key});
 
   @override
   PostsCubit get mainCubit => PostsCubit();
+
+  @override
+  List<BlocProvider<StateStreamableSource<Object?>>>? get cubits => [];
 
   @override
   LoadingStyle get loadingStyle => SkeletonizerLoadingStyle(
@@ -104,6 +107,24 @@ class ListPage extends PageLoaderWidget<PostsCubit, List<Post>> {
       ),
     ),
   );
+
+  @override
+  Widget? pageScaffold(BuildContext context, Widget child) {
+    return Scaffold(
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(50),
+        child: CubitWidgetStateBuilder<PostsCubit, List<Post>>(
+          onSuccess: (data) => Text(data.first.title),
+        ),
+      ),
+      body: child,
+    );
+  }
+
+  @override
+  Widget emptyWidget(BuildContext context) {
+    return Center(child: Text("No Data"));
+  }
 
   @override
   Widget view(BuildContext context, List<Post> data) {

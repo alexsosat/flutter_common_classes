@@ -28,7 +28,7 @@ export 'services/storage/secure_storage_service.dart';
 export 'widgets/cubit_widget_state_builder.dart';
 export 'widgets/failure_dialog.dart';
 export 'views/failure_view.dart';
-export 'views/page_loader_widget.dart';
+export 'views/loader_widget.dart';
 export 'views/cache_loader_widget.dart';
 export 'cubits/loader_cubit.dart';
 export 'cubits/hydrated_loader_cubit.dart';

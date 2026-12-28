@@ -9,9 +9,9 @@ import '../localization/l10n.dart';
 import '../widgets/cubit_widget_state_builder.dart';
 import 'failure_view.dart';
 
-abstract class PageLoaderWidget<T extends LoaderCubit<B>, B>
+abstract class LoaderWidget<T extends LoaderCubit<B>, B>
     extends StatelessWidget {
-  const PageLoaderWidget({super.key});
+  const LoaderWidget({super.key});
 
   /// Main cubit that manages the data loading process.
   T get mainCubit;
